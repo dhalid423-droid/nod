@@ -1740,12 +1740,14 @@ export function createModelService(options: {
         routes.setErrorHandler((error, request, reply) => {
           if (error instanceof z.ZodError) {
             const issue = error.issues[0];
+            if (issue?.code === 'unrecognized_keys')
+              return reply
+                .code(400)
+                .send({ error: 'The model request contains unexpected fields.' });
             const field = issue?.path.join('.') || Object.keys(request.params ?? {})[0];
             const message = field
               ? `Check the model request field "${field}".`
-              : issue?.code === 'unrecognized_keys'
-                ? 'The model request contains unexpected fields.'
-                : 'Check the supplied model settings.';
+              : 'Check the supplied model settings.';
             return reply.code(400).send({ error: message });
           }
           if (!(error instanceof ConnectionError || error instanceof ModelAuthError)) throw error;

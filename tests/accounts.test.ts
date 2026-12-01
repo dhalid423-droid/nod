@@ -3341,6 +3341,17 @@ test('model routes distinguish invalid selection fields from storage failures', 
   assert.equal(extra.statusCode, 400);
   assert.match(extra.json().error, /unexpected field/i);
   assert.doesNotMatch(extra.body, /synthetic-private-key/);
+  const nestedExtra = await app.inject({
+    method: 'PUT',
+    url: '/api/models/backups',
+    payload: {
+      backups: [{ ...selection, 'synthetic-private-nested-key': 'synthetic-private-nested-value' }],
+    },
+  });
+  assert.equal(nestedExtra.statusCode, 400);
+  assert.match(nestedExtra.json().error, /unexpected field/i);
+  assert.doesNotMatch(nestedExtra.json().error, /backups\.0/);
+  assert.doesNotMatch(nestedExtra.body, /synthetic-private-nested/);
   const invalidId = await app.inject({
     method: 'DELETE',
     url: '/api/models/connections/synthetic-private-id',
